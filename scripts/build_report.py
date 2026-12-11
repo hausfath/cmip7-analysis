@@ -185,7 +185,7 @@ def main():
     split = sorted(t.min()[(t.max() > 1.645) & (t.min() <= 1.645)].index)
     cons = sorted(t.max()[t.max().abs() <= 1.645].index)
     untested = sorted(set(mh.model) - set(t.groups))
-    ctl_siv = sorted(set(mh[(mh.dT_2012_2021_sigma_iv_src == "piControl") & mh.dT_2012_2021_z.notna()].model))
+    mem_siv = sorted(set(mh[(mh.dT_2012_2021_sigma_iv_src == "members") & mh.dT_2012_2021_z.notna()].model))
     ts = mh.dropna(subset=["dT_2012_2021_driftcorr_seg_z"]).groupby("model").dT_2012_2021_driftcorr_seg_z
     n_hot_seg = int((ts.min() > 1.645).sum())
     drop_seg = sorted(set(hot_models) & set(ts.groups) - set(ts.min()[ts.min() > 1.645].index))
@@ -596,8 +596,9 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     ECS and TCR come from idealised CO₂ runs and are not affected.</li>
     <li>Emissions-driven runs simulate their own CO₂, so differences between their warming and that of the
     concentration-driven runs partly reflect CO₂.</li>
-    <li>The consistency test assumes realistic model internal variability. It uses the member spread for models with at
-    least 5 members and the control run for the others{(' (' + esc(', '.join(ctl_siv)) + ')') if ctl_siv else ''}; models with fewer
+    <li>The consistency test assumes realistic model internal variability. It uses the larger of the member spread
+    (with at least 5 members) and the control-run variability, which is the more cautious choice for a "too warm"
+    finding{(f'; the member spread is the larger in at least one track for {esc(", ".join(mem_siv))}' if mem_siv else '')}. Models with fewer
     than 5 members and no control run are not tested.</li>
   </ul></div>
 </section>

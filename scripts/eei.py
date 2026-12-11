@@ -184,7 +184,7 @@ def build(model, joins):
         if c is None:
             ctl_rows.append({"model": model, "track": hexp, "control": cexp, "note": "no control radiation published"})
             continue
-        cols, raw_cols = {}, {}
+        cols, raw_cols, inside = {}, {}, []
         for mem in mems:
             h, ha = net(model, hexp, mem)
             h = h.loc[:HIST_END]
@@ -196,6 +196,8 @@ def build(model, joins):
                     break
             by, off, _ = L.branch_year(ha, c["attrs"])
             cy = by + (h.index.to_numpy(float) - h.index.min())       # contemporaneous control years
+            if c["N"].index.min() <= by <= c["N"].index.max():
+                inside.append(mem)
             raw_cols[mem] = h
             cols[mem] = h - np.polyval(c["lin"], cy)
             for variant, ref in [("control_mean", np.full(len(cy), c["mean"])),
@@ -207,6 +209,12 @@ def build(model, joins):
                              "control_mean_N": c["mean"], "control_slope_per_century": 100 * c["lin"][0],
                              "branch_year": by, "branch_offset_days": off,
                              "correction_2005_2019": float(np.polyval(c["lin"], cy[(h.index >= 2005) & (h.index <= 2019)]).mean())})
+        # Sensitivity: only members whose branch year lies inside the published control (FGOALS-g3-5
+        # historical r1–r6 declare a branch before it, so their correction extrapolates the control fit)
+        if 0 < len(inside) < len(mems):
+            for mem in inside:
+                sens.append({"model": model, "track": hexp, "member": mem, "variant": "branch_in_control_only",
+                             **model_metrics(cols[mem])})
         df = pd.DataFrame(cols)
         series[hexp] = (df, ctl_variability(c["N"], c["lin"]), c)
     return series, ctl_rows, sens

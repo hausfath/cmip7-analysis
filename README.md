@@ -63,8 +63,8 @@ Hausfather et al. 2022 supporting data, one member each). They are not part of t
 - CMIP7 model output: ESGF, all 2,441 datasets CC-BY-4.0. Cite per the
   [CMIP7 terms of use](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements);
   dataset IDs, versions and tracking IDs are in `outputs/cmip7_dataset_table.csv`.
-- CMIP6 output: Pangeo `gs://cmip6`. The six models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,
-  HadGEM3-GC31-LL/MM, UKESM1-0-LL) are all CC BY 4.0 per the
+- CMIP6 output: Pangeo `gs://cmip6`. The seven models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,
+  FGOALS-g3, HadGEM3-GC31-LL/MM, UKESM1-0-LL) are all CC BY 4.0 per the
   [CMIP6 source_id registry](https://github.com/WCRP-CMIP/CMIP6_CVs/blob/main/CMIP6_source_id.json).
 - CMIP7 experiment definitions in `reference/cmip7_cv/`: WCRP CVs (CC BY 4.0).
 - Observations: summary statistics of a 10,000-member GSAT ensemble (`data/obs/`; see METHODS §1.2).

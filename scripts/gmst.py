@@ -44,7 +44,8 @@ OUT = ROOT / "outputs"
 BASE = (1850, 1900)
 HIST_END = 2021
 MODELS = ["CanESM6-0-MR", "CanESM5-1", "UKESM1-3-LL", "UKCM2-0-LL", "UKCM2a-0-HH", "ACCESS-ESM1-6",
-          "CAS-ESM2-1-CSM", "EC-Earth3-ESM-1-1", "CNRM-ESM2-1e", "KACE-2-0-G", "FGOALS-g3-5"]
+          "CAS-ESM2-1-CSM", "EC-Earth3-ESM-1-1", "CNRM-ESM2-1e", "KACE-2-0-G", "FGOALS-g3-5",
+          "ICON-XPP-1-1"]
 SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl"],              # splice preference order
         "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl"]}
 CONTROL = {"historical": "piControl", "esm-hist": "esm-piControl"}
@@ -267,16 +268,22 @@ def main():
                        **{f"{k}_n": int(mm[k].count()) for k in mm},
                        **{f"{k}_min": mm[k].min() for k in mm}, **{f"{k}_max": mm[k].max() for k in mm}}
                 # Consistency with obs: model ensemble mean vs one obs realisation.
-                # σ_iv from member spread if ≥5 members with the metric, else detrended piControl.
+                # σ_iv: the larger of the member spread (≥5 members with the metric) and the detrended
+                # piControl σ, whichever exist (conservative toward "warmer than observed"). The
+                # earlier rule (member spread whenever ≥5 members) is kept as a sensitivity (_z_n5rule).
                 for k in METRICS:
                     vals = mm[k].dropna()
-                    if len(vals) >= 5:
-                        s_iv, src = vals.std(ddof=1), "members"
-                    else:
-                        s_iv, src = iv_sigma(k, ivs.get(exp)), "piControl"
+                    s_mem = vals.std(ddof=1) if len(vals) >= 5 else np.nan
+                    s_ctl = iv_sigma(k, ivs.get(exp))
+                    have = {src: v for src, v in (("members", s_mem), ("piControl", s_ctl)) if np.isfinite(v)}
+                    src = max(have, key=have.get) if have else "piControl"
+                    s_iv = have.get(src, np.nan)
                     ne = max(len(vals), 1)
                     s = np.sqrt(st.sd[k] ** 2 + s_iv ** 2 * (1 + 1 / ne))
+                    s_n5 = s_mem if np.isfinite(s_mem) else s_ctl
+                    row[f"{k}_z_n5rule"] = (row[k] - st["median"][k]) / np.sqrt(st.sd[k] ** 2 + s_n5 ** 2 * (1 + 1 / ne))
                     row[f"{k}_sigma_iv"], row[f"{k}_sigma_iv_src"] = s_iv, src
+                    row[f"{k}_sigma_iv_members"], row[f"{k}_sigma_iv_piControl"] = s_mem, s_ctl
                     row[f"{k}_sigma"] = s
                     row[f"{k}_minus_obs"] = row[k] - st["median"][k]
                     row[f"{k}_z"] = row[f"{k}_minus_obs"] / s
@@ -302,6 +309,26 @@ def main():
                             v = (mm[k].set_axis(df.columns) - (sl * lever).reindex(df.columns)).mean()
                             row[f"{k}_driftcorr{suf}"] = v
                             row[f"{k}_driftcorr{suf}_z"] = (v - st["median"][k]) / row[f"{k}_sigma"]
+                    # Sensitivity: only members whose branch year lies inside the published control
+                    # (FGOALS-g3-5 historical r1–r6 declare a branch before it, so their correction is
+                    # an extrapolation of the full-record fit). Headline metric only.
+                    def inside(d):
+                        c0, c1 = map(int, d["control_years"].split("-"))
+                        return c0 <= d["branch_year"] <= c1
+                    ins = [m for m, d in dmap.items() if inside(d)]
+                    if 0 < len(ins) < len(dmap):
+                        k = "dT_2012_2021"
+                        kind, y0, y1 = METRICS[k]
+                        lever = (np.mean([y0, y1]) - np.mean(BASE)) / 10
+                        sub = mm[k].set_axis(df.columns)[ins].dropna()
+                        s_in = np.sqrt(st.sd[k] ** 2 + row[f"{k}_sigma_iv"] ** 2 * (1 + 1 / len(sub)))
+                        row[f"{k}_branch_in_control_n"] = len(sub)
+                        row[f"{k}_branch_in_control"] = sub.mean()
+                        row[f"{k}_branch_in_control_z"] = (sub.mean() - st["median"][k]) / s_in
+                        for suf, sl in (("", full), ("_seg", seg)):
+                            v = (sub - (sl * lever).reindex(sub.index)).mean()
+                            row[f"{k}_driftcorr{suf}_branch_in_control"] = v
+                            row[f"{k}_driftcorr{suf}_branch_in_control_z"] = (v - st["median"][k]) / s_in
                 hist_rows.append(row)
             else:
                 r = {"model": model, "scenario": exp, "n_members": df.shape[1], "last_year": int(df.index.max())}

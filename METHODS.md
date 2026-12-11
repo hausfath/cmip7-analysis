@@ -71,14 +71,20 @@ is ongoing daily; every number here is specific to that snapshot and will change
   - **GFDL-ESM4p5** has only a 1,000-year `piControl` (`tas`), so it is listed but not analysed.
   - **ICON-XPP-1-1** (DWD) has one `historical` member, r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`,
     1850–2021, regular 1° grid with bounds), acquired and checksum-verified. Its declared parent
-    `piControl r1i1p1f1` is not published. It is not yet in the GSAT or energy-imbalance analysis:
-    `gmst.py` does not include it in its model list.
+    `piControl r1i1p1f1` is not published. It is shown in the GSAT figures and tables (2012–2021
+    warming 1.35 °C vs 1850–1900, 1980–2021 trend 0.21 °C/decade) but, with one member and no control,
+    not tested against observations. Its energy imbalance needs a control correction, so it is not in
+    the EEI analysis.
   - **FGOALS-g3-5 control and branch times.** `piControl` r1i1p1f1 covers model years 1400–2399
     (`tas` and radiation). Historical r7–r12 branch from it at years 1850–2200. Historical r1–r6 declare
     a branch at year 6 (offset 25 days), outside the published control, so their drift and
     energy-imbalance corrections use the full-record control fit, extrapolated by about 1,400 years
     (2005–2019 correction 1.863 W m⁻² for r1–r6 against 1.917–1.927 W m⁻² for r7–r12,
-    `outputs/eei_control.csv`). `abrupt-4xCO2` r1 and r2 branch at control years 1850 and 1950 and run
+    `outputs/eei_control.csv`). Kept in all tracks; as a sensitivity, r7–r12 alone give 2012–2021 warming
+    of 1.43 °C against 1.47 °C for all 12 members, z = 2.78 / 2.88 / 3.03 (raw / full-record / segment
+    correction; still above 1.645 in every track), and a 2005–2019 mean imbalance of 0.82 against
+    0.85 W m⁻² (`outputs/historical_metrics.csv` `*_branch_in_control*`, `outputs/eei_sensitivity.csv`
+    variant `branch_in_control_only`). `abrupt-4xCO2` r1 and r2 branch at control years 1850 and 1950 and run
     300 years, inside the published control. ECS uses r1; r2 gives the same value to within 0.01 °C. The
     control's net TOA imbalance is +1.91 W m⁻², steady enough that it cancels in the Gregory anomalies
     (contemporaneous control, §2.3). There is no `1pctCO2`, so no TCR.
@@ -284,17 +290,23 @@ was computed.
   5–95 %, SD).
 - **Consistency test** (`<metric>_z`): z = (model value − obs median) / σ, with
   σ² = σ_obs² + σ_iv² (1 + 1/n). The model value is an n-member mean; obs is one realisation, hence
-  the (1 + 1/n). σ_iv is the SD of the metric across members if ≥ 5 members, else from the detrended
-  parent control (σ of overlapping 10-yr and 51-yr means combined in quadrature for warming metrics,
-  treating the two windows as independent; σ of overlapping 42/45/72-yr OLS trends for trends).
+  the (1 + 1/n). σ_iv is the larger of the SD of the metric across members (if ≥ 5 members) and the
+  σ from the detrended parent control (σ of overlapping 10-yr and 51-yr means combined in quadrature
+  for warming metrics, treating the two windows as independent; σ of overlapping 42/45/72-yr OLS trends
+  for trends); either alone where only one exists. Taking the larger is conservative toward the "too
+  warm" finding: a spread from 5–25 members is itself uncertain, and a small one can make a model look
+  inconsistent with no change in its warming. Where both exist (56 model × track × metric cases), the
+  control σ is the larger in 39. The previous rule (member spread whenever ≥ 5 members) is kept as a
+  sensitivity (`<metric>_z_n5rule`) and does not change any headline count.
   "Warmer than observed" = z > 1.645 (one-sided 5 %). Models with fewer than 5 members and no control
-  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, KACE-2-0-G) are not tested. FGOALS-g3-5 (n = 12) is tested
-  with its member spread (σ_iv = 0.077 °C, z = 3.13 for 2012–2021). The σ_iv source
-  matters for UKESM1-3-LL `historical` (n = 6, so the member spread is used: σ_iv = 0.152 °C, z = 0.88 for 2012–2021);
-  the piControl σ_iv (0.127 °C) would give z = 1.00, also below the threshold. It matters more for
-  UKCM2-0-LL 2015–2024 warming: 5 of its 21 members reach 2024, so the spread of those 5 is used
-  (σ_iv = 0.028 °C, z = 2.96), where the piControl σ_iv (0.204 °C) would give z = 1.07. That metric is
-  not part of any headline count. Headline counts are conservative toward the
+  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, KACE-2-0-G) are not tested. FGOALS-g3-5 (n = 12) is tested
+  with its member spread (σ_iv = 0.077 °C, larger than the control's 0.071 °C; z = 3.13 for 2012–2021).
+  For UKESM1-3-LL `historical` (n = 6) the member spread (0.152 °C) is also the larger (z = 0.88 for
+  2012–2021; the control's 0.127 °C would give 1.00). The rule matters most for UKCM2-0-LL 2015–2024
+  warming: only 5 of its 21 members reach 2024, and their spread (0.028 °C) is far below the control's
+  0.204 °C, which is used (z = 1.07; the previous rule gave 2.96). That metric is not part of any headline
+  count; the 2015–2024 count of models warmer than observed drops from 5 to 4 of 7 with this change.
+  Headline counts are conservative toward the
   "too warm" claim: a model counts only if every published track exceeds the threshold.
 - **Control drift** (`outputs/drift_check.csv`, sensitivity only). Two corrections, each converted
   to its spurious contribution to 2012–2021 minus 1850–1900 (slope × 141.5 yr) and tested with the same σ:
@@ -312,8 +324,8 @@ was computed.
   variability: the segment trend adds +0.18 °C on average to 2012–2021 warming for the first ten members
   (branches 2100–2280) and +0.10 °C across all 21; UKCM2a-0-HH 1.48 / 1.63 / 1.63, a genuine cooling drift
   in a 250-yr control (−0.011 °C/decade), so correction *raises* its warming; CAS-ESM2-1-CSM
-  1.13 / 0.99 / 0.94; FGOALS-g3-5 1.47 / 1.48 / 1.49. Control runs are not published for EC-Earth3-ESM-1-1, CNRM-ESM2-1e
-  and KACE-2-0-G.
+  1.13 / 0.99 / 0.94; FGOALS-g3-5 1.47 / 1.48 / 1.49. Control runs are not published for EC-Earth3-ESM-1-1, CNRM-ESM2-1e,
+  ICON-XPP-1-1 and KACE-2-0-G.
 
 ### 2.7 Projections
 Per model ensemble mean (and member range) of ΔGSAT vs 1850–1900 for each scenario; 2041–2060 and
@@ -440,8 +452,9 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
   apparent model warm bias.
 - The consistency test assumes model internal variability is realistic; using member spread from
   esm-hist includes carbon-cycle variability. With fewer than 5 members (UKCM2a-0-HH, CAS-ESM2-1-CSM),
-  σ_iv comes from the control, and the test is sensitive to that choice; UKESM1-3-LL historical has 6
-  members, and exactly 5 UKCM2-0-LL members reach 2024 (§2.6).
+  σ_iv comes from the control alone, and the test is sensitive to that choice. With 5–8 members
+  (UKESM1-3-LL, the 5 UKCM2-0-LL members that reach 2024) the member spread is itself uncertain, which
+  is why the larger of the two estimates is used (§2.6).
 - CMIP7 historical forcing (CMIP7 forcing datasets, ending 2021) differs from CMIP6; differences
   between a CMIP7 model and its CMIP6 predecessor combine model and forcing changes.
 - esm-hist runs simulate their own CO₂; part of any esm-hist vs historical difference is CO₂, not
