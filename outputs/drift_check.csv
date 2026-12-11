@@ -66,6 +66,7 @@ CanESM5-1,historical,r14i1p2f1,piControl,6731.0,0.0,6500-6900,-0.002354789175568
 CanESM5-1,historical,r15i1p2f1,piControl,6741.0,0.0,6500-6900,-0.002354789175568757,,only 160/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
 CanESM5-1,historical,r16i1p2f1,piControl,6751.0,0.0,6500-6900,-0.002354789175568757,,only 150/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
 CanESM5-1,historical,r17i1p2f1,piControl,6761.0,0.0,6500-6900,-0.002354789175568757,,only 140/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
+CanESM5-1,historical,r18i1p2f1,piControl,6771.0,0.0,6500-6900,-0.002354789175568757,,only 130/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
 CanESM5-1,historical,r19i1p2f1,piControl,6781.0,0.0,6500-6900,-0.002354789175568757,,only 120/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
 CanESM5-1,historical,r20i1p2f1,piControl,6791.0,0.0,6500-6900,-0.002354789175568757,,only 110/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
 CanESM5-1,historical,r21i1p2f1,piControl,6801.0,0.0,6500-6900,-0.002354789175568757,,only 100/172 contemporaneous years; full-record slope used,-0.03332026683429791,-0.03332026683429791,
