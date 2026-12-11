@@ -12,7 +12,7 @@ Outputs: derived/monthly/<dskey>/<filename>.csv   (one per raw file)
 Usage  : python -I scripts/acquire_global_means.py [--sources A,B] [--exclude C] [--accept-stale]
                                                    [--insecure-host HOST ...]
 """
-import argparse, hashlib, json, pathlib, sys, threading, time, traceback, urllib.parse
+import argparse, csv, hashlib, json, pathlib, sys, threading, time, traceback, urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
@@ -215,10 +215,11 @@ def process(row):
         tmp.unlink(missing_ok=True)
     with _log_lock:
         new = not LOG.exists()
-        with open(LOG, "a") as f:
+        with open(LOG, "a", newline="") as f:
+            w = csv.writer(f)   # quotes the message properly (error texts can contain quotes and commas)
             if new:
-                f.write("utc,dskey,filename,status,msg\n")
-            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())},{dskey},{fn},{status},\"{msg}\"\n")
+                w.writerow(["utc", "dskey", "filename", "status", "msg"])
+            w.writerow([time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime()), dskey, fn, status, msg])
     return dskey, fn, status, msg
 
 
