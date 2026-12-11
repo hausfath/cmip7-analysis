@@ -9,9 +9,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 man = pd.read_csv(ROOT / "inventory" / "manifest_latest.csv")
 log = pd.read_csv(ROOT / "derived" / "acquire_log.csv")
 log = log.sort_values("utc").drop_duplicates(["dskey", "filename"], keep="last")
-rows = []
+rows, pending = [], []
 for dk, g in man.groupby("dskey"):
-    a = json.loads((ROOT / "derived" / "attrs" / f"{dk}.json").read_text())
+    af = ROOT / "derived" / "attrs" / f"{dk}.json"
+    if not af.exists():   # no file of this dataset acquired yet: not used, so not listed
+        pending.append(dk)
+        continue
+    a = json.loads(af.read_text())
     st = log[log.dskey == dk].status.value_counts().to_dict()
     p = dk.split(".")
     rows.append({"dataset_id": f"{dk}.v{g.version.iloc[0]}", "institution_id": p[3], "source_id": p[4],
@@ -24,3 +28,5 @@ df = pd.DataFrame(rows)
 df.to_csv(ROOT / "outputs" / "cmip7_dataset_table.csv", index=False)
 print(len(df), "datasets;", df.license_id.value_counts().to_dict(), "; stale-index files:",
       int(df.files_ok_stale_index.sum()))
+if pending:
+    print(len(pending), "manifest datasets not yet acquired (not listed):", *pending, sep="\n  ")
