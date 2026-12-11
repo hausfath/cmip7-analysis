@@ -69,6 +69,8 @@ def main():
             return "only a control run so far"
         if not ex & {"historical", "esm-hist", "abrupt-4xCO2", "1pctCO2"}:
             return "only scenario runs whose declared parent historical run is not yet published"
+        if man[(man.source_id == m)].experiment_id.isin(["historical", "esm-hist"]).any():
+            return "historical output acquired but not yet added to the analysis"
         return "no usable run yet"
     reasons = {}
     for m in pending:
@@ -105,21 +107,26 @@ def main():
                      f"{parent_txt}.</li>")
     if ("FGOALS-g3-5", "relabel-same-label") in exc.index:
         fg = sc_used[(sc_used.model == "FGOALS-g3-5") & (sc_used.rule == "relabel-same-label")]
+        # runs whose metadata name another member as parent (or a non-2022 branch) need the same-number assumption
+        odd = fg[(fg.declared_parent_member != fg.member) | ~fg.branch_decoded.astype(str).str.startswith("2022")]
+        ok = fg.drop(odd.index)
+        rng = lambda d: ", ".join(sorted(d.member.str.split("i").str[0].unique(), key=lambda r: int(r[1:])))
         fy = sorted(fg.first_year_in_file.unique())
-        if fy == [2022]:   # first scenario year (historical ends 2021)
-            fg_txt = (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs cover 2022–2100, but every run names historical r1 "
-                      "as parent with a branch date in 1855, so the parent cannot be read from the metadata. Each run "
-                      "is joined to the historical member with the same number. That pairing is ")
-        else:
-            fg_txt = (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs are 79 years long, but "
-                      f"their time axes start in {', '.join(map(str, fy))} depending on the member, and every run names "
-                      "historical r1 as parent with a branch date in 1855. The values clearly run 2022–2100, so each run is "
-                      "relabelled to 2022–2100 and joined to the historical member with the same number. That pairing is ")
-        exc_html += (fg_txt +
-                     "an assumption: neither monthly continuity at the join nor matching scen7-h with scen7-vl runs "
-                     "identifies the true parent. Their 2022–2026 mean is "
-                     f"{fg.offset_5yr.mean():+.2f} °C (SD {fg.offset_5yr.std():.2f}) relative to the parent's 2017–2021, "
-                     f"close to the {off_typ:+.2f} °C median of all joins.</li>")
+        span = ("cover 2022–2100" if fy == [2022] else   # first scenario year (historical ends 2021)
+                f"are 79 years long with time axes starting in {', '.join(map(str, fy))}; the values clearly run "
+                "2022–2100, so each is relabelled to 2022–2100")
+        decl = sorted(odd.branch_decoded.astype(str).str[:4].unique())
+        fg_txt = (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs {span}. The {len(odd)} runs of members {rng(odd)} name "
+                  f"historical r1 as parent with a branch date in {', '.join(decl)}, so their parent cannot be read from "
+                  "the metadata; each is joined to the historical member with the same number. That pairing is "
+                  "an assumption: neither monthly continuity at the join nor matching scen7-h with scen7-vl runs "
+                  "identifies the true parent. Their 2022–2026 mean is "
+                  f"{odd.offset_5yr.mean():+.2f} °C (SD {odd.offset_5yr.std():.2f}) relative to the parent's 2017–2021, "
+                  f"close to the {off_typ:+.2f} °C median of all joins")
+        if len(ok):
+            fg_txt += (f" and to the {ok.offset_5yr.mean():+.2f} °C of the {len(ok)} runs of members {rng(ok)}, whose "
+                       "metadata name their own-numbered historical run as parent with a branch in 2022")
+        exc_html += fg_txt + ".</li>"
     # the scenario that continues each member in the headline metrics (gmst.py preference m > h > vl)
     def headline_scen(model, member):
         have = set(sc_used[(sc_used.model == model) & (sc_used.member == member)].scenario)

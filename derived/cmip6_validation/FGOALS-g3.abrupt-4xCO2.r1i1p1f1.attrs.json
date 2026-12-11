@@ -1,0 +1,19 @@
+{
+ "branch_time_in_parent": "168630.0",
+ "branch_time_in_child": "0.0",
+ "parent_variant_label": "r1i1p1f1",
+ "parent_time_units": "days since 0001-01-01",
+ "parent_experiment_id": "piControl",
+ "version_id": "v20191230",
+ "tracking_id": "hdl:21.14100/5361e6c5-9882-4af8-94d9-2b0051a30a5a\nhdl:21.14100/53059bf0-c67c-4482-a7b5-85b212e65630\nhdl:21.14100/6f163290-d217-4f71-8157-563daec1c10a\nhdl:21.14100/681d4af2-bb13-4199-990b-8a8333c22614\nhdl:21.14100/ae3655cb-5c74-4799-9058-5101b4af4d5b\nhdl:21.14100/03af2982-e059-4997-9672-b2e7ab9cefed\nhdl:21.14100/f32ff5dc-6871-4b0a-8457-c3150701f904\nhdl:21.14100/e51f31c4-300b-4d29-b5b7-762008ecb1d8\nhdl:21.14100/892f7855-9584-43b0-bdab-b9a3607429d6\nhdl:21.14100/dcca680a-571b-4aec-b053-6d71379e6cb0\nhdl:21.14100/49d24f6c-a541-43e4-b58f-b1b057fee250\nhdl:21.14100/63a0186d-62a8-4a52-ad79-c5e791953c21\nhdl:21.14100/c847d5d9-bcf9-43f9-9fc5-7141d62fedf6\nhdl:21.14100/ef51d07e-1d7b-42ef-b11c-53449d5f35eb\nhdl:21.14100/b5df9605-5824-4ebf-8400-51111257ad3b\nhdl:21.14100/459affae-1b96-4337-87e7-ba4f7d65e3ba",
+ "time_units": "hours since 0463-01-16 12:00:00.000000",
+ "time_units_tas": "hours since 0463-01-16 12:00:00.000000",
+ "calendar": "noleap",
+ "zstore_tas": "gs://cmip6/CMIP6/CMIP/CAS/FGOALS-g3/abrupt-4xCO2/r1i1p1f1/Amon/tas/gn/v20191230/",
+ "time_units_rsdt": "hours since 0463-01-16 12:00:00.000000",
+ "zstore_rsdt": "gs://cmip6/CMIP6/CMIP/CAS/FGOALS-g3/abrupt-4xCO2/r1i1p1f1/Amon/rsdt/gn/v20191230/",
+ "time_units_rsut": "hours since 0463-01-16 12:00:00.000000",
+ "zstore_rsut": "gs://cmip6/CMIP6/CMIP/CAS/FGOALS-g3/abrupt-4xCO2/r1i1p1f1/Amon/rsut/gn/v20191230/",
+ "time_units_rlut": "hours since 0463-01-16 12:00:00.000000",
+ "zstore_rlut": "gs://cmip6/CMIP6/CMIP/CAS/FGOALS-g3/abrupt-4xCO2/r1i1p1f1/Amon/rlut/gn/v20191230/"
+}

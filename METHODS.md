@@ -78,8 +78,10 @@ is ongoing daily; every number here is specific to that snapshot and will change
     a branch at year 6 (offset 25 days), outside the published control, so their drift and
     energy-imbalance corrections use the full-record control fit, extrapolated by about 1,400 years
     (2005–2019 correction 1.863 W m⁻² for r1–r6 against 1.917–1.927 W m⁻² for r7–r12,
-    `outputs/eei_control.csv`). `abrupt-4xCO2` r1 and r2 (with radiation) are acquired, but
-    `outputs/cmip7_sensitivity.csv` has no FGOALS-g3-5 ECS; there is no `1pctCO2`.
+    `outputs/eei_control.csv`). `abrupt-4xCO2` r1 and r2 branch at control years 1850 and 1950 and run
+    300 years, inside the published control. ECS uses r1; r2 gives the same value to within 0.01 °C. The
+    control's net TOA imbalance is +1.91 W m⁻², steady enough that it cancels in the Gregory anomalies
+    (contemporaneous control, §2.3). There is no `1pctCO2`, so no TCR.
   - **FGOALS-g3-5 scenario metadata.** All 24 `scen7-h`/`scen7-vl` runs (r1–r12) cover 2022–2100.
     r7–r12 declare their own-numbered historical member as parent with a branch at 2022-01-01.
     r1–r6 (version v20261126) do not. The version before v20261126 carried the same r1–r6 values on
@@ -247,10 +249,10 @@ was computed.
 
 **Result (`outputs/cmip6_sensitivity.csv`): passes.**
 - ECS (rm21) matches Zelinka v2.2 to ≤ 0.014 °C on the three validation models (ERF₂ₓ ≤ 0.003 W m⁻²,
-  λ ≤ 0.001 W m⁻² K⁻¹), and to ≤ 0.020 °C across all seven recomputed CMIP6 runs (including the
-  predecessors CanESM5 p2, HadGEM3-GC31-LL/MM and CNRM-ESM2-1).
+  λ ≤ 0.001 W m⁻² K⁻¹), and to ≤ 0.020 °C across all eight recomputed CMIP6 runs (including the
+  predecessors CanESM5 p2, HadGEM3-GC31-LL/MM, CNRM-ESM2-1 and FGOALS-g3).
 - TCR with the linear control fit matches AR6 Table 7.SM.5 to ≤ 0.004 °C on the validation models and to
-  ≤ 0.007 °C on all six p1 runs with an AR6 value; it matches H22 to ≤ 0.027 °C on the
+  ≤ 0.007 °C on all seven p1 runs with an AR6 value; it matches H22 to ≤ 0.027 °C on the
   validation models. H22 differs from AR6 for HadGEM3-GC31-LL (2.49 vs 2.55 °C); our value agrees with AR6.
 - TCR with the 21-yr running-mean control is up to 0.067 °C higher than H22 and fails the criterion, so the
   linear convention is the headline TCR and rm21 is reported as a sensitivity.
@@ -323,7 +325,7 @@ metrics.
 Place each CMIP7 ECS/TCR on the CMIP6 distribution (H22), with AR6 assessed ranges. Lineage
 predecessors present in the CMIP6 table are marked for context (CanESM5 → CanESM5-1, CanESM6-0-MR;
 UKESM1-0-LL → UKESM1-3-LL; HadGEM3-GC31-LL/MM → UKCM2-0-LL / UKCM2a-0-HH; ACCESS-ESM1-5 → ACCESS-ESM1-6;
-CNRM-ESM2-1 → CNRM-ESM2-1e). With ≤ 6 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
+CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5). With ≤ 7 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
 attempted.
 - Pairings are our judgement by model family, not an official lineage. The least certain is
   UKCM2a-0-HH ← HadGEM3-GC31-MM: HH is the high-resolution configuration, but CMIP6 HadGEM3-GC31-HH has
@@ -342,6 +344,9 @@ attempted.
   looser test (predecessor's central value outside the CMIP7 range) is the sensitivity. A missing
   predecessor is "untested". Both ranges are within-realisation regression ranges and exclude
   realisation-to-realisation ECS spread, so they understate the uncertainty of each difference.
+- FGOALS-g3-5 (2.79 °C, 2.75–2.82) against FGOALS-g3 (2.88 °C, 2.82–2.94) is a borderline case: the two
+  ranges overlap by 0.001 °C, so it counts as "no clear change" in the headline and "lower" in the looser
+  test. FGOALS-g3 reproduces Zelinka v2.2 (2.87 °C) to 0.005 °C and AR6 TCR (1.54 °C) exactly.
 
 ### 2.9 CMIP6 historical warming (`scripts/cmip6_historical.py`, fig02b)
 Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo 6476375, sheets

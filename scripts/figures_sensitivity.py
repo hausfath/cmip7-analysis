@@ -22,7 +22,8 @@ OUT, FIG, GDIR = ROOT / "outputs", ROOT / "figures", ROOT / "derived" / "gregory
 # Nearest CMIP6 predecessor by model family (our assumption; not an official lineage table).
 LINEAGE = {"CanESM6-0-MR": ("CanESM5", "r1i1p1f1"), "CanESM5-1": ("CanESM5", "r1i1p2f1"),
            "UKESM1-3-LL": ("UKESM1-0-LL", "r1i1p1f2"), "UKCM2-0-LL": ("HadGEM3-GC31-LL", "r1i1p1f3"),
-           "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1")}
+           "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1"),
+           "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1")}
 AR6 = {"ECS": (3.0, (2.5, 4.0), (2.0, 5.0)), "TCR": (1.8, (1.4, 2.2), (1.2, 2.4))}
 C7 = S.SLOTS[0]
 C6 = "#8d8c86"
@@ -87,7 +88,8 @@ def fig04(df, ref):
         for y, (_, r) in enumerate(df.iterrows()):
             pv, v = r[f"pred_{key}"], r[key]
             if not np.isfinite(v):
-                ax.text(pv + 0.06, y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2)
+                ax.text(pv + 0.06, y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2, zorder=4,
+                        bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none", alpha=0.9))
             if np.isfinite(pv) and abs(v - pv) > 0.15:   # shorter arrows vanish under the markers
               ax.annotate("", xy=(v, y), xytext=(pv, y), zorder=3,
                         arrowprops=dict(arrowstyle="-|>", color=C6, lw=0.8, shrinkA=3.5, shrinkB=4.5,

@@ -1,0 +1,13 @@
+{
+ "branch_time_in_parent": "251485.0",
+ "branch_time_in_child": "0.0",
+ "parent_variant_label": "r1i1p1f1",
+ "parent_time_units": "days since 0001-01-01",
+ "parent_experiment_id": "piControl",
+ "version_id": "v20191215",
+ "tracking_id": "hdl:21.14100/e802e0aa-9150-4c0d-a153-a6eeee9d7b9a\nhdl:21.14100/4d5c0aae-9c42-4b15-93f1-222b70b8e755\nhdl:21.14100/05db09fe-e1c0-484f-83a6-a7caad34127d\nhdl:21.14100/681eabc7-7485-4fb3-ac73-06b5f191f328\nhdl:21.14100/7a1761a9-75b0-401a-be8f-d4c6760f152a\nhdl:21.14100/5034ad0b-9a49-49c6-a427-1e6fac1680de\nhdl:21.14100/f4c75bbd-e7cb-4ba5-9261-06641fb1bc41\nhdl:21.14100/e8c0591b-f5c7-45da-b829-f83062bba5f4\nhdl:21.14100/25248b22-f1bd-45d0-a231-0f8e6ad3cd96\nhdl:21.14100/3f9ec602-e8f4-4477-91f3-2d1285d99c44\nhdl:21.14100/167d5078-ba78-486d-987b-9c6fe212d17d\nhdl:21.14100/11379eaa-b4ec-4278-8545-1c0766b7f6c4\nhdl:21.14100/53f0eade-49f0-4298-8fdc-46a75ebb0082\nhdl:21.14100/8d439332-3011-4711-b824-7758a8d344b7\nhdl:21.14100/75e87584-90ed-40f5-8d17-4532b0fd6682\nhdl:21.14100/4b68fb59-6702-4944-a16d-f0cb2c50088b",
+ "time_units": "hours since 0370-01-16 12:00:00.000000",
+ "time_units_tas": "hours since 0370-01-16 12:00:00.000000",
+ "calendar": "noleap",
+ "zstore_tas": "gs://cmip6/CMIP6/CMIP/CAS/FGOALS-g3/1pctCO2/r1i1p1f1/Amon/tas/gn/v20191215/"
+}
