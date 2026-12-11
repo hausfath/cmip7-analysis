@@ -63,6 +63,10 @@ main() {
   done
   [ $ok -eq 1 ] || fail "ESGF query incomplete after 3 tries (see $LOG/manifest.txt)"
   "$PY" -I scripts/weekly/scan.py "$LOG"; local rc=$?
+  # Files in the manifest that an earlier run failed to download are retried even when ESGF is unchanged
+  if [ $rc -eq 0 ] && ! "$PY" -I scripts/status.py | grep -q "all complete"; then
+    echo "nothing new on ESGF, but manifest files are missing: retrying them"; rc=10
+  fi
   if [ $rc -eq 0 ]; then
     git reset -q --hard && git clean -fdq
     echo "nothing new on ESGF"; printf '%s\t%s\n' "$DATE" "nothing new" >>"$AUTO/logs/history.tsv"
