@@ -1,7 +1,7 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-21** (all 10,232 manifest files acquired). The manifest lists
-2,547 datasets, about 400 GB, from 16 models. CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-27** (10,607 of 10,757 manifest files acquired; the other 150,
+all AWI-ESM3-4-2-veg-HR, fail the grid check, §1.1). The manifest lists 2,683 datasets, about 420 GB, from 17 models. CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -9,7 +9,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 ### 1.1 CMIP7 model output (ESGF)
 - Discovery: ESGF CMIP7 STAC indexes (`discovery.east.esgf.io`, `discovery.west.esgf.io`) via
   `intake-esgf` 2026.9.28, per the [CMIP7 user guidance](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#1-accessing-cmip7-data).
-  Script: `scripts/build_manifest.py` → `inventory/manifest_2026-12-21.csv` (file-level: URLs,
+  Script: `scripts/build_manifest.py` → `inventory/manifest_2026-12-27.csv` (file-level: URLs,
   sizes, sha256 checksums, versions; latest version per dataset only). Both indexes responded when this
   manifest was built, and no dataset in the previous manifest is missing from this one.
 - Branded variables: `tas_tavg-h2m-hxy-u` (monthly, region `glb`); `rsdt`, `rsut`, `rlut`
@@ -19,14 +19,14 @@ is ongoing daily; every number here is specific to that snapshot and will change
 - Experiments: `historical`, `esm-hist`, `piControl`, `esm-piControl`, `abrupt-4xCO2`, `1pctCO2`,
   and the ScenarioMIP `scen7-*` / `esm-scen7-*` scenarios h, m and vl. The `hl` scenario is acquired but
   not analysed: EC-Earth3-ESM-1-1 `esm-scen7-hl` r1 (`tas`, 2022–2100), ACCESS-ESM1-6 `esm-scen7-hl`
-  (10 members, `tas`, 2022–2100) and ICON-XPP-1-1 `scen7-hl` (5 members, `tas`).
+  (10 members, `tas`, 2022–2100), ACCESS-ESM1-6 `scen7-hl` (10 members, `tas`) and ICON-XPP-1-1 `scen7-hl` (5 members, `tas`).
   Experiment definitions (WCRP-universe CV, saved in `reference/cmip7_cv/`): `historical` and
   `esm-hist` run 1850–2021; `scen7-*` run 2022–2100. `scen7-h` = "High emission scenario … expected
   to result in forcings below SSP5-8.5"; `scen7-m` = "Medium … extending current policies";
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (10,219 of 10,232 files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (10,594 of the 10,607 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
@@ -34,7 +34,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
   this snapshot was fetched that way: every FGOALS-g3-5 attribute file records `checksum_status: sha256-ok`.
 - Area weights: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|, for rectilinear lon-lat
-  grids with bounds (every model). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
+  grids with bounds (every acquired model; AWI-ESM3-4-2-veg-HR is refused, see the note below). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
   native icosahedral grid, g243 (36,002 cells, dims `time, cell`, with cell-vertex coordinates). For such
   files the weights are cell areas on the sphere, from triangles (centre, vertex k, vertex k+1) with the
   Van Oosterom & Strackee (1983) solid-angle formula; the run is refused unless the areas sum to 4π to
@@ -59,7 +59,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | UKESM1-3-LL | UKNCSP | 6 (f2) | 8 | 4/–/4 | 8/8/8 | ✓ | ✓ |
 | UKCM2-0-LL | UKNCSP | 21 | – | 4/5/1 | – | ✓ | ✓ |
 | UKCM2a-0-HH | UKNCSP | 3 | – | 2/–/2 | – | ✓ | ✓ |
-| ACCESS-ESM1-6 | ACCESS-Consortium | 10 | 30 | 10/–/10 | 30/–/30 | ✓ | ✓ |
+| ACCESS-ESM1-6 | ACCESS-Consortium | 10 | 30 | 10/10/10 | 30/10/30 | ✓ | ✓ |
 | CAS-ESM2-1-CSM | CAS | 1 | – | – (vl `tas` 3-hourly only) | – | piCtl only | – |
 | EC-Earth3-ESM-1-1 | EC-Earth-Consortium | – | 2 | – | 2/–/2 | – | – |
 | CNRM-ESM2-1e | CNRM-CERFACS | 1 (r2) | – (r6 has tmaxavg/tminavg only) | – | – | – | – |
@@ -69,7 +69,8 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | GFDL-ESM4p5 | NOAA-GFDL | 1 | – | – | – | piCtl only | – |
 | ICON-XPP-1-1 | DWD | 1 | – | 5/5/5 | – | 4xCO2 only (r1) | ✓ |
 | IPSL-CM7A | IPSL | 1 | – | – | – | – | ✓ |
-| MRI-ESM3-4 | MRI | 1 | – | – | – | – | – |
+| MRI-ESM3-4 | MRI | 4 | 5 | – | – | ✓ | ✓ |
+| AWI-ESM3-4-2-veg-HR | AWI | – | – | – | – | – | r1 on ESGF, not acquired |
 
 - Data-quality notes:
   - **CanESM5-1** datasets carry version `v20190429` (impossible for scen7 experiments). Global
@@ -97,11 +98,25 @@ is ongoing daily; every number here is specific to that snapshot and will change
     0.21 °C/decade; 2015–2024 warming 1.38 °C vs 1850–1900 with `scen7-m`) but, with one member and no
     control, not tested against observations. Its energy imbalance needs a control correction, so it is
     not in the EEI analysis.
-  - **MRI-ESM3-4** (MRI) has one `historical` member, r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021,
-    160 × 320 lon-lat grid with bounds), acquired and checksum-verified. Its declared parent
-    `piControl r1i1p1f1` is not published, and it has no scenario or idealised runs. It is shown in the
-    GSAT figures and tables (2012–2021 warming 1.23 °C vs 1850–1900, 1980–2021 trend 0.26 °C/decade) but,
-    with one member and no control, not tested against observations, and it is not in the EEI analysis.
+  - **MRI-ESM3-4** (MRI) has `historical` r1–r4 and `esm-hist` r1–r5 (`tas`, `rsdt`, `rsut`, `rlut`,
+    1850–2021), `piControl` r1i1p1f1 (model years 1850–2400) and `esm-piControl` r1i1p1f1 (1850–2600), both
+    with `tas` and radiation, `abrupt-4xCO2` r1i1p1f1 (`tas` and radiation, branching at control year 1950)
+    and `1pctCO2` r1i1p1f1 (`tas`), all on a 160 × 320 lon-lat grid with bounds, acquired and
+    checksum-verified. Historical r1–r4 branch at piControl years 1950, 1970, 1990 and 2010, and esm-hist
+    r1–r5 at esm-piControl years 1950, 1970, 1990, 2010 and 2100, all inside the published controls. There
+    are no scenario runs, so no 2015–2024 values or projections. With σ_iv from the control (0.078 °C
+    historical, 0.084 °C esm-hist), 2012–2021 warming vs 1850–1900 is 1.27 °C (historical, z = 1.37) and
+    1.33 °C (esm-hist, z = 1.82), and the 1980–2021 trend 0.26 and 0.30 °C/decade (z = 1.78 and 2.83). It
+    is therefore warmer than observed over 2012–2021 in the emissions-driven track only and does not count
+    in the headline (with the segment drift correction it counts, §2.6). Control net TOA flux averages
+    −0.09 W m⁻² (piControl) and −0.10 W m⁻² (esm-piControl); the 2005–2019 energy imbalance is 0.84
+    (historical) and 0.89 W m⁻² (esm-hist), consistent with at least one estimate. `abrupt-4xCO2` and
+    `1pctCO2` are acquired, but `scripts/sensitivity.py` lists its CMIP7 models explicitly and MRI-ESM3-4
+    is not on that list, so there is no ECS or TCR for it.
+  - **AWI-ESM3-4-2-veg-HR** (AWI) has only `1pctCO2` r1i1p1f1 `tas` on grid g129 (150 one-year files
+    starting in 1850). Every file fails the acquisition grid check (`non-uniform lon spacing`,
+    `derived/acquire_log.csv`), so nothing is acquired. With no control or `abrupt-4xCO2` run it would
+    give no ECS or TCR in any case. It is listed but not analysed.
   - **IPSL-CM7A** (IPSL) has `historical` r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021) and
     `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g245 (lon-lat, used) and g243 (native
     icosahedral, cross-check; area weights, above), all acquired and checksum-verified. The historical
@@ -137,7 +152,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
     member values, so any other one-to-one pairing gives the same ensemble means. It does change the
     member ranges and the member-spread σ_iv of the spliced metrics (2015–2024 warming, 1980–2024 trend),
     and so their z. The 2012–2021 test uses only years up to 2021 and is unaffected. The joins look ordinary: 2022–2026 minus parent 2017–2021 is +0.15 °C (SD 0.05) over the 24 runs
-    against a median of +0.20 °C (SD 0.11) over all 381 joins. Worth reporting to CAS / ESGF errata.
+    against a median of +0.19 °C (SD 0.11) over all 401 joins. Worth reporting to CAS / ESGF errata.
   - **KACE-2-0-G scenario branch time.** `scen7-h` and `scen7-vl` (r1, r2 and r7) give `branch_time_in_parent` = 0
     (1850-01-01), apparently a placeholder. Their time axes start 2022-01 and each names the historical
     run with its own member label (r1, r2 or r7) as parent; 2021→2022 jumps (`scen7-h`, `scen7-vl`) are
@@ -145,7 +160,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
     exactly 0, run starts in 2022, declared parent published).
   - **EC-Earth3-ESM-1-1 `esm-scen7-h` and `esm-scen7-vl` r4** have consistent metadata (parent
     `esm-hist r4i1p1f1`, branch 2022-01-01), but their 2022–2026 means are 0.65 °C (`esm-scen7-h`) and
-    0.61 °C (`esm-scen7-vl`) below the parent's 2017–2021 mean (median over all joins +0.20 °C, SD 0.11),
+    0.61 °C (`esm-scen7-vl`) below the parent's 2017–2021 mean (median over all joins +0.19 °C, SD 0.11),
     and their first years are 0.93 and 0.97 °C below the parent's 2021. Both are kept under the metadata
     rule, as is any other r4 scenario join. The model is not tested (2 members, no control), but these
     joins lower its 2015–2024 value (which continues r4 with `esm-scen7-h`) and the low end of both
@@ -315,7 +330,8 @@ was computed.
   the members continued in all of them. Max range across scenarios: 0.035 °C (2015–2024 warming) and
   0.010 °C/decade (1980–2024 trend), both ICON-XPP-1-1 (n = 1, `scen7-vl` against `scen7-m`/`scen7-h`);
   EC-Earth3-ESM-1-1 (n = 2) 0.029 °C and 0.008 °C/decade; UKCM2a-0-HH (n = 2) 0.021 °C and
-  0.006 °C/decade; UKCM2-0-LL (n = 1) 0.013 °C and 0.004 °C/decade; ≤ 0.011 °C and ≤ 0.003 °C/decade for the others. Per-member differences are larger (chaotic divergence after the branch) and are not a splice
+  0.006 °C/decade; ACCESS-ESM1-6 `esm-hist` (n = 10, the members with `esm-scen7-m`) 0.016 °C and
+  0.004 °C/decade; UKCM2-0-LL (n = 1) 0.013 °C and 0.004 °C/decade; ≤ 0.011 °C and ≤ 0.003 °C/decade for the others. Per-member differences are larger (chaotic divergence after the branch) and are not a splice
   error.
 - Metrics vs GSAT ensemble:
   1. Warming 2012–2021 vs 1850–1900 (every model; no splice needed). Also 2011–2020 for AR6 comparison.
@@ -330,11 +346,11 @@ was computed.
   for warming metrics, treating the two windows as independent; σ of overlapping 42/45/72-yr OLS trends
   for trends); either alone where only one exists. Taking the larger is conservative toward the "too
   warm" finding: a spread from 5–25 members is itself uncertain, and a small one can make a model look
-  inconsistent with no change in its warming. Where both exist (56 model × track × metric cases), the
-  control σ is the larger in 39. The previous rule (member spread whenever ≥ 5 members) is kept as a
+  inconsistent with no change in its warming. Where both exist (60 model × track × metric cases), the
+  control σ is the larger in 43. The previous rule (member spread whenever ≥ 5 members) is kept as a
   sensitivity (`<metric>_z_n5rule`) and does not change any headline count.
   "Warmer than observed" = z > 1.645 (one-sided 5 %). Models with fewer than 5 members and no control
-  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G, MRI-ESM3-4) are not tested. FGOALS-g3-5 (n = 12) is tested
+  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G) are not tested. FGOALS-g3-5 (n = 12) is tested
   with its member spread (σ_iv = 0.077 °C, larger than the control's 0.071 °C; z = 3.13 for 2012–2021).
   For UKESM1-3-LL `historical` (n = 6) the member spread (0.152 °C) is also the larger (z = 0.88 for
   2012–2021; the control's 0.127 °C would give 1.00). The rule matters most for UKCM2-0-LL 2015–2024
@@ -351,8 +367,11 @@ was computed.
     `historical` members (r14–r25), which branch at control years 6731–6841 while the published piControl `tas`
     covers 6500–6900, and for FGOALS-g3-5 r1–r6, which branch at year 6 of a control covering 1400–2399). Over 172 yr this mixes drift
     with centennial variability, which the member spread already samples, so it is the weaker test.
-  Headline count of models warmer than observed over 2012–2021: 4 of 9 raw, 4 of 9 with the full-record
-  correction, 4 of 9 with the segment correction. Notable cases (raw / full-record /
+  Headline count of models warmer than observed over 2012–2021: 4 of 10 raw, 4 of 10 with the full-record
+  correction, 5 of 10 with the segment correction. The fifth is MRI-ESM3-4: its piControl cools slowly, over the
+  full record and in every historical member's segment, so both corrections raise its historical warming,
+  while the esm-hist segment slopes differ in sign between members (historical 1.27 / 1.30 / 1.35 °C, z = 1.37 / 1.57 /
+  2.01; esm-hist 1.33 / 1.35 / 1.33 °C, z = 1.82 / 1.99 / 1.78, raw / full-record / segment). Notable cases (raw / full-record /
   segment, °C): UKCM2-0-LL 1.38 / 1.36 / 1.28, whose control has strong centennial variability
   (century means 12.95–13.47 °C; segment slopes −0.034 to 0.037 °C/decade for branches at control years
   2100–2500, full-record 0.002). Its members branch every 20 control years, so the members sample that
@@ -360,7 +379,7 @@ was computed.
   (branches 2100–2280) and +0.10 °C across all 21; UKCM2a-0-HH 1.48 / 1.63 / 1.63, a genuine cooling drift
   in a 250-yr control (−0.011 °C/decade), so correction *raises* its warming; CAS-ESM2-1-CSM
   1.13 / 0.99 / 0.94; FGOALS-g3-5 1.47 / 1.48 / 1.49. Control runs are not published for EC-Earth3-ESM-1-1, CNRM-ESM2-1e,
-  ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G and MRI-ESM3-4.
+  ICON-XPP-1-1, IPSL-CM7A and KACE-2-0-G.
 
 ### 2.7 Projections
 Per model ensemble mean (and member range) of ΔGSAT vs 1850–1900 for each scenario; 2041–2060 and
@@ -469,8 +488,9 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
   20-yr rate converted with their conventions (+0.07, ÷ 0.90) is 0.772–0.780 W m⁻² depending on the window
   ends, against their 0.775 for 2000–2020. CERES 2001–2024 trend 0.447 W m⁻² per decade (Mauritsen et al.
   2025: 0.45). Model side: the control-corrected ensemble-mean N averages −0.11 to +0.02 W m⁻² over
-  1850–1900 across the 13 model ensembles. UKESM1-3-LL, the one model with both controls, has similar
-  piControl and esm-piControl means (0.098 and 0.087 W m⁻²).
+  1850–1900 across the 15 model ensembles. The five models with both controls have similar piControl and
+  esm-piControl means: ACCESS-ESM1-6 −0.285 and −0.290, CanESM5-1 0.026 and 0.032, CanESM6-0-MR 0.663 and
+  0.665, MRI-ESM3-4 −0.090 and −0.098, UKESM1-3-LL 0.098 and 0.087 W m⁻² (`eei_control.csv`).
 - Members reaching 2024: only members with a scenario join have 2022–2024, so some 2015–2024 and change
   statistics rest on fewer members than the 2005–2019 ones (UKCM2-0-LL 5 of 21, UKESM1-3-LL historical
   1 of 6, UKCM2a-0-HH 2 of 3); the report table gives n per window where it differs.
@@ -486,9 +506,9 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
 - No blending/masking correction (see 1.2); the omitted effect would, if anything, reduce
   apparent model warm bias.
 - The consistency test assumes model internal variability is realistic; using member spread from
-  esm-hist includes carbon-cycle variability. With fewer than 5 members (UKCM2a-0-HH, CAS-ESM2-1-CSM),
-  σ_iv comes from the control alone, and the test is sensitive to that choice. With 5–8 members
-  (UKESM1-3-LL, the 5 UKCM2-0-LL members that reach 2024) the member spread is itself uncertain, which
+  esm-hist includes carbon-cycle variability. With fewer than 5 members (UKCM2a-0-HH, CAS-ESM2-1-CSM,
+  GFDL-ESM4p5, MRI-ESM3-4 `historical`), σ_iv comes from the control alone, and the test is sensitive to
+  that choice. With 5–8 members (UKESM1-3-LL, MRI-ESM3-4 `esm-hist`, the 5 UKCM2-0-LL members that reach 2024) the member spread is itself uncertain, which
   is why the larger of the two estimates is used (§2.6).
 - CMIP7 historical forcing (CMIP7 forcing datasets, ending 2021) differs from CMIP6; differences
   between a CMIP7 model and its CMIP6 predecessor combine model and forcing changes.
@@ -497,6 +517,6 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
 
 ## 4. Citation / data availability (CMIP7 requirements)
 No CMIP7 DOIs had been minted as of the guidance page (2026-09-23). Datasets are cited by DRS id and
-version (`inventory/manifest_2026-12-21.csv`); a source/institution/version table will be generated
+version (`inventory/manifest_2026-12-27.csv`); a source/institution/version table will be generated
 into `outputs/cmip7_dataset_table.csv`. Licence: per-dataset global attribute (CC-BY-4.0 for all files
 inspected). Acknowledgement text per the CMIP7 guidance to be included in any publication.
