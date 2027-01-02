@@ -23,11 +23,12 @@ OUT, FIG, GDIR = ROOT / "outputs", ROOT / "figures", ROOT / "derived" / "gregory
 LINEAGE = {"CanESM6-0-MR": ("CanESM5", "r1i1p1f1"), "CanESM5-1": ("CanESM5", "r1i1p2f1"),
            "UKESM1-3-LL": ("UKESM1-0-LL", "r1i1p1f2"), "UKCM2-0-LL": ("HadGEM3-GC31-LL", "r1i1p1f3"),
            "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1"),
-           "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1")}
+           "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1"), "MRI-ESM3-4": ("MRI-ESM2-0", "r1i1p1f1")}
 AR6 = {"ECS": (3.0, (2.5, 4.0), (2.0, 5.0)), "TCR": (1.8, (1.4, 2.2), (1.2, 2.4))}
 C7 = S.SLOTS[0]
 C6 = "#8d8c86"
-LABEL_OFFSET = {"UKESM1-3-LL": (0, 7, "center"), "CanESM6-0-MR": (0, 7, "center"), "CanESM5-1": (6, -8, "left")}
+LABEL_OFFSET = {"UKESM1-3-LL": (0, 7, "center"), "CanESM6-0-MR": (0, 7, "center"), "CanESM5-1": (6, -8, "left"),
+                "MRI-ESM3-4": (-5, -2, "right")}
 
 
 def pairs():
@@ -37,7 +38,7 @@ def pairs():
     ref = ref[~ref.copy_of_other_model].set_index("model")
     rows = []
     for _, r in c7.iterrows():
-        pm, pmem = LINEAGE[r.model]
+        pm, pmem = LINEAGE.get(r.model, ("none assigned", ""))   # a new model: ECS shown, change "untested"
         p = c6[(c6.model == pm) & (c6.member == pmem)]
         p = p.iloc[0] if len(p) else None
         rows.append({"model": r.model, "member": r.member, "ECS": r.ECS_rm21, "ECS_p05": r.ECS_p05_rm21,
@@ -45,10 +46,10 @@ def pairs():
                      "F2x": r.F2x_rm21, "lambda": r.lambda_rm21, "ECS_21_150": r.ECS_21_150_rm21,
                      "predecessor": pm, "pred_member": pmem,
                      # same-code value where the predecessor was recomputed, else the published one
-                     "pred_ECS": p.ECS_rm21 if p is not None else ref.loc[pm, "ECS150"],
+                     "pred_ECS": p.ECS_rm21 if p is not None else ref.ECS150.get(pm, np.nan),
                      "pred_ECS_p05": p.ECS_p05_rm21 if p is not None else np.nan,
                      "pred_ECS_p95": p.ECS_p95_rm21 if p is not None else np.nan,
-                     "pred_TCR": p.TCR_linear if p is not None else ref.loc[pm, "TCR"],
+                     "pred_TCR": p.TCR_linear if p is not None else ref.TCR.get(pm, np.nan),
                      "pred_F2x": p.F2x_rm21 if p is not None else np.nan,
                      "pred_lambda": p.lambda_rm21 if p is not None else np.nan,
                      "pred_source": "recomputed" if p is not None else "H22 published"})
@@ -76,7 +77,7 @@ def ar6_bands(ax, key, label=True):
 
 def fig04(df, ref):
     df = df.sort_values("ECS")
-    fig, axs = plt.subplots(1, 2, figsize=(S.WIDTH, 92 * S.MM), sharey=True)
+    fig, axs = plt.subplots(1, 2, figsize=(S.WIDTH, max(92, 36 + 8 * len(df)) * S.MM), sharey=True)
     n6 = {"ECS": int(ref.ECS150.notna().sum()), "TCR": int(ref.TCR.notna().sum())}
     rng = np.random.default_rng(1)
     for ax, key, col6 in [(axs[0], "ECS", "ECS150"), (axs[1], "TCR", "TCR")]:
@@ -88,7 +89,7 @@ def fig04(df, ref):
         for y, (_, r) in enumerate(df.iterrows()):
             pv, v = r[f"pred_{key}"], r[key]
             if not np.isfinite(v):
-                ax.text(pv + 0.06, y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2, zorder=4,
+                ax.text((pv if np.isfinite(pv) else 1.1) + 0.06, y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2, zorder=4,
                         bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none", alpha=0.9))
             if np.isfinite(pv) and abs(v - pv) > 0.15:   # shorter arrows vanish under the markers
               ax.annotate("", xy=(v, y), xytext=(pv, y), zorder=3,
@@ -109,6 +110,7 @@ def fig04(df, ref):
     axs[1].set_xlim(1.0, 3.1)
     nb = int((df.ECS_change == "lower").sum())
     nb1 = int((df.ECS_change_single_range == "lower").sum())
+    nh = int((df.ECS_change == "higher").sum())
     nun = int((df.ECS_change == "untested").sum())
     above_lik = int((df.ECS > AR6["ECS"][1][1]).sum())
     above_vl = int((df.ECS > AR6["ECS"][2][1]).sum())
@@ -121,17 +123,21 @@ def fig04(df, ref):
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.1))
     fig.tight_layout(rect=(0, 0.03, 1, 0.80))
     S.titles(fig, f"{nb} of {len(df)} CMIP7 models so far have lower ECS than their CMIP6 predecessor",
-             f"But {above_lik} of {len(df)} remain above the AR6 likely ECS range (2.5–4 °C) and {above_vl} above the "
+             (f"{nh} {'has' if nh == 1 else 'have'} a higher ECS. " if nh else "") +
+             f"{above_lik} of {len(df)} are above the AR6 likely ECS range (2.5–4 °C) and {above_vl} above the "
              f"very likely range (2–5 °C).\nECS: Gregory regression, 150 yr abrupt-4xCO2. TCR: 1pctCO2 years 61–80. "
              f"Lower = 5–95% regression ranges do not overlap ({nb1} if only the\npredecessor's central value must "
-             f"lie outside the CMIP7 range" + (f"; {nun} pair untested" if nun else "") + "). Predecessor pairings by "
+             f"lie outside the CMIP7 range" + (f"; {nun} untested" if nun else "") + "). Predecessor pairings by "
              "model family (our assumption).", gap=0.06)
     S.save(fig, FIG / "fig04_ecs_tcr_vs_cmip6")
 
 
 def fig05(df):
     df = df.sort_values("ECS", ascending=False)
-    fig, axs = plt.subplots(2, 3, figsize=(S.WIDTH, 118 * S.MM), sharex=True, sharey=True)
+    nrow = -(-len(df) // 3)
+    fig, axs = plt.subplots(nrow, 3, figsize=(S.WIDTH, (24 + 47 * nrow) * S.MM), sharex=True, sharey=True, squeeze=False)
+    for ax in axs.flat[len(df):]:
+        ax.set_visible(False)
     for ax, (_, r) in zip(axs.flat, df.iterrows()):
         for model, mem, c, mfc, lab in [(r.predecessor, r.pred_member, C6, "none", r.predecessor),
                                         (r.model, r.member, C7, C7, r.model)]:
@@ -151,8 +157,11 @@ def fig05(df):
         ax.set_ylim(-1.5, 9.5)
     for ax in axs[:, 0]:
         ax.set_ylabel("ΔN (W m$^{-2}$)")
-    for ax in axs[-1]:
-        ax.set_xlabel("ΔT (°C)")
+    for k in range(3):   # lowest used panel of each column
+        used = [axs[i, k] for i in range(nrow) if i * 3 + k < len(df)]
+        if used:
+            used[-1].set_xlabel("ΔT (°C)")
+            used[-1].tick_params(labelbottom=True)
     handles = [Line2D([], [], marker="o", ls="-", color=C7, ms=3, label="CMIP7 model"),
                Line2D([], [], marker="o", ls="-", color=C6, mfc="none", ms=3, label="Nearest CMIP6 predecessor")]
     fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, -0.04))

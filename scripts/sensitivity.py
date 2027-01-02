@@ -28,12 +28,26 @@ METHODS = ["rm21", "linear", "mean"]
 CMIP6 = [("CanESM5", "r1i1p1f1", "r1i1p1f1"), ("UKESM1-0-LL", "r1i1p1f2", "r1i1p1f2"),
          ("ACCESS-ESM1-5", "r1i1p1f1", "r1i1p1f1"), ("CanESM5", "r1i1p2f1", "r1i1p2f1"),
          ("HadGEM3-GC31-LL", "r1i1p1f3", "r1i1p1f1"), ("HadGEM3-GC31-MM", "r1i1p1f3", "r1i1p1f1"),
-         ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1")]
+         ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1"),
+         ("MRI-ESM2-0", "r1i1p1f1", "r1i1p1f1")]
 VALIDATION = {("CanESM5", "r1i1p1f1"), ("UKESM1-0-LL", "r1i1p1f2"), ("ACCESS-ESM1-5", "r1i1p1f1")}
-CMIP7 = [("CanESM6-0-MR", "r1i1p1f1", "r1i1p1f1"), ("CanESM5-1", "r1i1p2f1", "r1i1p2f1"),
-         ("UKESM1-3-LL", "r1i1p1f1", "r1i1p1f1"), ("UKCM2-0-LL", "r1i1p1f1", "r1i1p1f1"),
-         ("UKCM2a-0-HH", "r1i1p1f1", "r1i1p1f1"), ("ACCESS-ESM1-6", "r1i1p1f1", "r1i1p1f1"),
-         ("FGOALS-g3-5", "r1i1p1f1", "r1i1p1f1")]
+
+
+def cmip7_runs():
+    """(model, abrupt-4xCO2/1pctCO2 member, piControl member) for every CMIP7 model with tas and TOA
+    radiation acquired for abrupt-4xCO2 and piControl. The lowest-numbered such abrupt-4xCO2 member is used,
+    with the control member its metadata name as parent (the lowest-numbered one if that is not published)."""
+    need = ("tas", "rsdt", "rsut", "rlut")
+    def complete(m, exp):
+        return [x for x in L.members_cmip7(m, exp) if all(L.grid_dirs(m, exp, x, v) for v in need)]
+    runs = []
+    for m in sorted(L.models_cmip7(exps=("abrupt-4xCO2",))):
+        mems, ctl = complete(m, "abrupt-4xCO2"), complete(m, "piControl")
+        if mems and ctl:
+            at = json.loads((L.ATTRS / f"{L.dskey(m, 'abrupt-4xCO2', mems[0], 'tas')}.json").read_text())
+            parent = at.get("parent_variant_label")
+            runs.append((m, mems[0], parent if parent in ctl else ctl[0]))
+    return runs
 
 
 def net(load, *args):
@@ -141,7 +155,7 @@ def main(mode):
             df[f"dTCR_{meth}_vs_AR6"] = df[f"TCR_{meth}"] - df.TCR_AR6
         df.to_csv(OUT / "cmip6_sensitivity.csv", index=False)
     else:
-        for m, mem, pmem in CMIP7:
+        for m, mem, pmem in cmip7_runs():
             try:
                 rows.append(run(m, mem, pmem, L.load_cmip7))
             except (FileNotFoundError, ValueError) as e:

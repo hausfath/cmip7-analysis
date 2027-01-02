@@ -43,29 +43,29 @@ records exactly what was used.
    The scan also lists models that have abrupt-4xCO2 or 1pctCO2 on ESGF but not yet the variables
    needed for ECS/TCR. If nothing is new, the run stops there.
 2. Otherwise it acquires the new files and reruns steps 4–8.
-3. `scripts/weekly/check.py` then flags anything that needs a person to look at it:
-   - a new model;
+3. `scripts/weekly/check.py` then flags anything a person may want to look at:
+   - a new model, or an ECS model with no CMIP6 predecessor assigned;
    - withdrawn or re-versioned datasets;
    - incomplete acquisition or a stale checksum;
    - a failed area-weighting check;
    - a scenario join that is not under the metadata rule, or has an unusual offset;
-   - a large change in an existing model's metrics.
+   - a large change in an existing model's metrics, or a change in its member count or record length.
 4. Claude, headless and limited to editing README.md and METHODS.md, updates the numbers in those
-   two files and gives a verdict (prompt: `scripts/weekly/claude_prompt.md`).
-5. A clean run is pushed to `main`, which updates the report. Anything else goes to a
-   `weekly-refresh` pull request for review.
+   two files and checks the results (prompt: `scripts/weekly/claude_prompt.md`).
+5. The run is pushed to `main`, which updates the report, with any flagged points listed in the commit
+   message. It is held in a `weekly-refresh` pull request instead if a step failed, a model still on ESGF
+   dropped out of the results, or Claude found a result implausible or wrongly described.
 
 fig02b and `cmip6_historical.py` are a descriptive side analysis (CMIP6 models from the
 Hausfather et al. 2022 supporting data, one member each). They are not part of the report.
 
 ## Inputs and licences
 
-- CMIP7 model output: ESGF, 2,683 datasets; all 2,682 acquired datasets are CC-BY-4.0 (the one AWI-ESM3-4-2-veg-HR
-  dataset could not be acquired, METHODS §1.1). Cite per the
+- CMIP7 model output: ESGF, all 2,683 datasets CC-BY-4.0. Cite per the
   [CMIP7 terms of use](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements);
   dataset IDs, versions and tracking IDs are in `outputs/cmip7_dataset_table.csv`.
-- CMIP6 output: Pangeo `gs://cmip6`. The seven models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,
-  FGOALS-g3, HadGEM3-GC31-LL/MM, UKESM1-0-LL) are all CC BY 4.0 per the
+- CMIP6 output: Pangeo `gs://cmip6`. The eight models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,
+  FGOALS-g3, HadGEM3-GC31-LL/MM, MRI-ESM2-0, UKESM1-0-LL) are all CC BY 4.0 per the
   [CMIP6 source_id registry](https://github.com/WCRP-CMIP/CMIP6_CVs/blob/main/CMIP6_source_id.json).
 - CMIP7 experiment definitions in `reference/cmip7_cv/`: WCRP CVs (CC BY 4.0).
 - Observations: summary statistics of a 10,000-member GSAT ensemble (`data/obs/`; see METHODS §1.2).

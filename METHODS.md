@@ -1,7 +1,7 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-27** (10,607 of 10,757 manifest files acquired; the other 150,
-all AWI-ESM3-4-2-veg-HR, fail the grid check, §1.1). The manifest lists 2,683 datasets, about 420 GB, from 17 models. CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-27** (all 10,757 manifest files acquired). The manifest lists
+2,683 datasets, about 420 GB, from 17 models. CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -26,7 +26,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (10,594 of the 10,607 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (10,744 of 10,757 files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
@@ -34,7 +34,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
   this snapshot was fetched that way: every FGOALS-g3-5 attribute file records `checksum_status: sha256-ok`.
 - Area weights: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|, for rectilinear lon-lat
-  grids with bounds (every acquired model; AWI-ESM3-4-2-veg-HR is refused, see the note below). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
+  grids with bounds (every model). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
   native icosahedral grid, g243 (36,002 cells, dims `time, cell`, with cell-vertex coordinates). For such
   files the weights are cell areas on the sphere, from triangles (centre, vertex k, vertex k+1) with the
   Van Oosterom & Strackee (1983) solid-angle formula; the run is refused unless the areas sum to 4π to
@@ -70,7 +70,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | ICON-XPP-1-1 | DWD | 1 | – | 5/5/5 | – | 4xCO2 only (r1) | ✓ |
 | IPSL-CM7A | IPSL | 1 | – | – | – | – | ✓ |
 | MRI-ESM3-4 | MRI | 4 | 5 | – | – | ✓ | ✓ |
-| AWI-ESM3-4-2-veg-HR | AWI | – | – | – | – | – | r1 on ESGF, not acquired |
+| AWI-ESM3-4-2-veg-HR | AWI | – | – | – | – | – | ✓ |
 
 - Data-quality notes:
   - **CanESM5-1** datasets carry version `v20190429` (impossible for scen7 experiments). Global
@@ -110,13 +110,12 @@ is ongoing daily; every number here is specific to that snapshot and will change
     is therefore warmer than observed over 2012–2021 in the emissions-driven track only and does not count
     in the headline (with the segment drift correction it counts, §2.6). Control net TOA flux averages
     −0.09 W m⁻² (piControl) and −0.10 W m⁻² (esm-piControl); the 2005–2019 energy imbalance is 0.84
-    (historical) and 0.89 W m⁻² (esm-hist), consistent with at least one estimate. `abrupt-4xCO2` and
-    `1pctCO2` are acquired, but `scripts/sensitivity.py` lists its CMIP7 models explicitly and MRI-ESM3-4
-    is not on that list, so there is no ECS or TCR for it.
-  - **AWI-ESM3-4-2-veg-HR** (AWI) has only `1pctCO2` r1i1p1f1 `tas` on grid g129 (150 one-year files
-    starting in 1850). Every file fails the acquisition grid check (`non-uniform lon spacing`,
-    `derived/acquire_log.csv`), so nothing is acquired. With no control or `abrupt-4xCO2` run it would
-    give no ECS or TCR in any case. It is listed but not analysed.
+    (historical) and 0.89 W m⁻² (esm-hist), consistent with at least one estimate. Its ECS is 3.46 °C
+    (3.42–3.51) and its TCR 1.85 °C (§2.8).
+  - **AWI-ESM3-4-2-veg-HR** (AWI) has only `1pctCO2` r1i1p1f1 `tas` (150 one-year files from 1850, grid g129,
+    640 × 1296 lon-lat with bounds), acquired and checksum-verified. Its longitudes are stored rounded to
+    single precision, so their spacing varies by about 0.01 %; the acquisition check accepts variations up to
+    0.1 %. With no published control it gives no TCR, so it is listed but not analysed.
   - **IPSL-CM7A** (IPSL) has `historical` r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021) and
     `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g245 (lon-lat, used) and g243 (native
     icosahedral, cross-check; area weights, above), all acquired and checksum-verified. The historical
@@ -271,6 +270,10 @@ must be contiguous; the parent must cover every contemporaneous year. Monthly ti
 mid-month (day 10–20) at both ends of each series, so end-of-interval stamps cannot shift years.
 
 ### 2.3 Effective climate sensitivity (Gregory)
+- Models: every CMIP7 model with `tas` and TOA radiation acquired for both `abrupt-4xCO2` and `piControl`
+  (`sensitivity.cmip7_runs`). The lowest-numbered such `abrupt-4xCO2` member is used, with the control member
+  its metadata name as parent. Predecessors are assigned by hand (`figures_sensitivity.LINEAGE`); a model
+  without one is shown as "untested".
 - Anomalies: Δx(k) = x_4x(k) − x̃_pi(k), where x̃_pi is the **21-yr centred running mean** of the
   contemporaneous piControl (Zelinka et al. 2020, following Caldwell et al. 2016: "we compute
   anomalies relative to a 21-year running average from piControl"). At segment ends where the
@@ -303,10 +306,10 @@ was computed.
 
 **Result (`outputs/cmip6_sensitivity.csv`): passes.**
 - ECS (rm21) matches Zelinka v2.2 to ≤ 0.014 °C on the three validation models (ERF₂ₓ ≤ 0.003 W m⁻²,
-  λ ≤ 0.001 W m⁻² K⁻¹), and to ≤ 0.020 °C across all eight recomputed CMIP6 runs (including the
-  predecessors CanESM5 p2, HadGEM3-GC31-LL/MM, CNRM-ESM2-1 and FGOALS-g3).
+  λ ≤ 0.001 W m⁻² K⁻¹), and to ≤ 0.020 °C across all nine recomputed CMIP6 runs (including the
+  predecessors CanESM5 p2, HadGEM3-GC31-LL/MM, CNRM-ESM2-1, FGOALS-g3 and MRI-ESM2-0).
 - TCR with the linear control fit matches AR6 Table 7.SM.5 to ≤ 0.004 °C on the validation models and to
-  ≤ 0.007 °C on all seven p1 runs with an AR6 value; it matches H22 to ≤ 0.027 °C on the
+  ≤ 0.007 °C on all eight p1 runs with an AR6 value; it matches H22 to ≤ 0.027 °C on the
   validation models. H22 differs from AR6 for HadGEM3-GC31-LL (2.49 vs 2.55 °C); our value agrees with AR6.
 - TCR with the 21-yr running-mean control is up to 0.067 °C higher than H22 and fails the criterion, so the
   linear convention is the headline TCR and rm21 is reported as a sensitivity.
@@ -391,7 +394,7 @@ in this manifest (2022–2100).
 Place each CMIP7 ECS/TCR on the CMIP6 distribution (H22), with AR6 assessed ranges. Lineage
 predecessors present in the CMIP6 table are marked for context (CanESM5 → CanESM5-1, CanESM6-0-MR;
 UKESM1-0-LL → UKESM1-3-LL; HadGEM3-GC31-LL/MM → UKCM2-0-LL / UKCM2a-0-HH; ACCESS-ESM1-5 → ACCESS-ESM1-6;
-CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5). With ≤ 7 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
+CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5; MRI-ESM2-0 → MRI-ESM3-4). With ≤ 8 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
 attempted.
 - Pairings are our judgement by model family, not an official lineage. The least certain is
   UKCM2a-0-HH ← HadGEM3-GC31-MM: HH is the high-resolution configuration, but CMIP6 HadGEM3-GC31-HH has
@@ -413,6 +416,10 @@ attempted.
 - FGOALS-g3-5 (2.79 °C, 2.75–2.82) against FGOALS-g3 (2.88 °C, 2.82–2.94) is a borderline case: the two
   ranges overlap by 0.001 °C, so it counts as "no clear change" in the headline and "lower" in the looser
   test. FGOALS-g3 reproduces Zelinka v2.2 (2.87 °C) to 0.005 °C and AR6 TCR (1.54 °C) exactly.
+- MRI-ESM3-4 (ECS 3.46 °C, 3.42–3.51; TCR 1.85 °C) is the only model with a higher ECS than its predecessor,
+  MRI-ESM2-0 (3.13 °C, 3.04–3.23; TCR 1.64 °C), which reproduces Zelinka v2.2 (3.13 °C) and AR6 TCR (1.64 °C)
+  to 0.004 °C or better. The size of the difference depends on the fit window: excluding the first 20 years it
+  is 3.52 against 3.41 °C.
 
 ### 2.9 CMIP6 historical warming (`scripts/cmip6_historical.py`, fig02b)
 Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo 6476375, sheets

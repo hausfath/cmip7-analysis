@@ -71,14 +71,23 @@ def main():
             return "only scenario runs whose declared parent historical run is not yet published"
         if man[(man.source_id == m)].experiment_id.isin(["historical", "esm-hist"]).any():
             return "historical output acquired but not yet added to the analysis"
+        if ex & {"1pctCO2", "abrupt-4xCO2"}:
+            return ("only " + " and ".join(sorted(ex & {"1pctCO2", "abrupt-4xCO2"})) + " output so far, without the "
+                    "control run needed for ECS or TCR")
         return "no usable run yet"
     reasons = {}
     for m in pending:
         reasons.setdefault(why(m), []).append(m)
     pend_txt = "".join(f" {', '.join(ms)} {'has' if len(ms) == 1 else 'have'} {r}." for r, ms in reasons.items())
     if pending:
-        pend_txt += (f" {'It is' if len(pending) == 1 else 'These are'} listed in the holdings table but not analysed.")
-    n_files, gb = len(man), man["size"].sum() / 1e9
+        listed = set(pending) <= set(dst.source_id)   # the holdings table covers acquired datasets
+        pend_txt += (f" {'It is' if len(pending) == 1 else 'These are'} " +
+                     ("listed in the holdings table but not analysed." if listed else "not analysed."))
+    acquired = np.array([(ROOT / "derived" / "monthly" / k / (f[:-3] + ".csv")).exists()
+                         for k, f in zip(man.dskey, man.filename)])
+    n_files, gb = int(acquired.sum()), man["size"][acquired].sum() / 1e9
+    n_missing = len(man) - n_files
+    miss_txt = f" ({n_missing:,} more on ESGF not yet read)" if n_missing else ""
     n_stale = int(dst.files_ok_stale_index.sum())
     st = dst[dst.files_ok_stale_index > 0].groupby(["source_id", "experiment_id"]).files_ok_stale_index.sum()
     stale_txt = "; ".join(f"{s} {e}: {n}" for (s, e), n in st.items())
@@ -166,6 +175,7 @@ def main():
     n_lower = int((lp.ECS_change == "lower").sum())
     n_lower1 = int((lp.ECS_change_single_range == "lower").sum())
     n_untested = int((lp.ECS_change == "untested").sum())
+    higher = sorted(lp[lp.ECS_change == "higher"].model)
     n_above_lik = int((lp.ECS > AR6_ECS_LIK[1]).sum())
     n_above_vl = int((lp.ECS > AR6_ECS_VL[1]).sum())
     tcr = lp.dropna(subset=["TCR"])
@@ -189,6 +199,7 @@ def main():
     ts = mh.dropna(subset=["dT_2012_2021_driftcorr_seg_z"]).groupby("model").dT_2012_2021_driftcorr_seg_z
     n_hot_seg = int((ts.min() > 1.645).sum())
     drop_seg = sorted(set(hot_models) & set(ts.groups) - set(ts.min()[ts.min() > 1.645].index))
+    add_seg = sorted(set(ts.min()[ts.min() > 1.645].index) - set(hot_models))
     no_ctl_hot = sorted(set(hot_models) - set(ts.groups))
     tf = mh.dropna(subset=["dT_2012_2021_driftcorr_z"]).groupby("model").dT_2012_2021_driftcorr_z
     n_hot_full = int((tf.min() > 1.645).sum())
@@ -426,7 +437,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   period and with CMIP6 for effective climate sensitivity (ECS) and transient climate response (TCR). The sample is
   small ({n_ukcaau} of {n_models} models on ESGF are from UK, Canadian and Australian centres), so these are model-by-model results, not an ensemble
   assessment.{esc(pend_txt)}</p>
-  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_files:,} files · {gb:.0f} GB streamed</span>
+  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_files:,} files · {gb:.0f} GB streamed{miss_txt}</span>
   <span>{len(dst):,} datasets · all CC-BY-4.0</span><span>temperatures in °C vs 1850–1900</span>
   <span><a href="{REPO}">Code and data</a></span></div>
 </header>
@@ -437,7 +448,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     <div class="finding"><span class="eyebrow">ECS vs CMIP6 predecessor</span><span class="k">{n_lower} of {n7} lower</span>
       <p>{n_lower} of {n7} CMIP7 models have a lower 150-yr Gregory ECS than their nearest CMIP6 predecessor, with
       non-overlapping 5–95% regression ranges ({n_lower1} under the looser test that only the predecessor's value lies
-      outside the CMIP7 range{f"; {n_untested} untested" if n_untested else ""}). CMIP7 ECS spans
+      outside the CMIP7 range{f"; {n_untested} untested" if n_untested else ""}).{f" {esc(', '.join(higher))} {'has' if len(higher) == 1 else 'have'} a higher ECS by the same test." if higher else ""} CMIP7 ECS spans
       {f2(lp.ECS.min())}–{f2(lp.ECS.max())} °C.</p></div>
     <div class="finding"><span class="eyebrow">ECS vs AR6</span><span class="k">{n_above_lik} of {n7} above likely</span>
       <p>{n_above_lik} of {n7} remain above the AR6 likely range (2.5–4 °C) and {n_above_vl} above very likely (2–5 °C).
@@ -446,7 +457,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
       <p>The GSAT ensemble gives {f2(obs.dT_2012_2021)} °C. {n_hot} of {n_tested} testable models warm significantly
       more in every published track ({esc(hot_txt)}).{(' ' + esc(', '.join(split)) + ' does so in one track only.') if split else ''}
       Removing the control-run drift leaves {n_hot_full} of {tf.ngroups}; removing each member's contemporaneous
-      control-run trend, which also contains centennial variability, gives {n_hot_seg} of {ts.ngroups}{(' (' + esc(', '.join(drop_seg)) + (' drops' if len(drop_seg) == 1 else ' drop') + ' out)') if drop_seg else ''}.{(' ' + esc(', '.join(no_ctl_hot)) + (' has' if len(no_ctl_hot) == 1 else ' have') + ' no control run, so ' + ('it is' if len(no_ctl_hot) == 1 else 'they are') + ' not in the drift-corrected counts.') if no_ctl_hot else ''}</p></div>
+      control-run trend, which also contains centennial variability, gives {n_hot_seg} of {ts.ngroups}{(' (' + esc(', '.join(drop_seg)) + (' drops' if len(drop_seg) == 1 else ' drop') + ' out)') if drop_seg else ''}{(', because ' + esc(', '.join(add_seg)) + (' then exceeds' if len(add_seg) == 1 else ' then exceed') + ' the threshold in every track') if add_seg else ''}.{(' The count therefore depends on the drift correction.' if len({n_hot / n_tested, n_hot_full / tf.ngroups, n_hot_seg / ts.ngroups}) > 1 else '')}{(' ' + esc(', '.join(no_ctl_hot)) + (' has' if len(no_ctl_hot) == 1 else ' have') + ' no control run, so ' + ('it is' if len(no_ctl_hot) == 1 else 'they are') + ' not in the drift-corrected counts.') if no_ctl_hot else ''}</p></div>
     <div class="finding"><span class="eyebrow">Code validation</span><span class="k">≤ {dE:.3f} °C</span>
       <p>The same code reproduces published CMIP6 ECS (Zelinka et al. 2020) to ≤ {dE:.3f} °C and TCR (AR6 Table 7.SM.5)
       to ≤ {dT_ar6:.3f} °C on the three validation models.</p></div>
@@ -488,7 +499,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     metadata in the scenario files. The choice of scenario changes ensemble-mean 2015–2024 warming by at most
     {sp_rng:.3f} °C{sp_who}.</p>
     <p><b>z</b> compares the model ensemble mean with the observations, given observational uncertainty (spread of the
-    10,000-member GSAT ensemble) and internal variability (member spread with ≥ 5 members, otherwise the control run).
+    10,000-member GSAT ensemble) and internal variability (the larger of the member spread, with ≥ 5 members, and the control-run estimate).
     A model counts as warmer than observed if z &gt; 1.645 (one-sided 5%) in every published track. Models consistent with
     observations in all tracks: {esc(', '.join(cons))}. Not tested (fewer than 5 members and no control run): {esc(', '.join(untested))}.
     For the 1980–2021 trend, {n_trend_hot} of {tt.ngroups} testable models warm faster than observed
@@ -574,7 +585,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   </div>
   {val_tab}
   <div class="prose"><ul>
-    <li>{n_files - n_stale:,} of {n_files:,} files matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
+    <li>{n_files - n_stale:,} of {n_files:,} downloaded files matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
     differ from the index but match the size the data node serves, consistent with files rewritten after indexing. They are
     complete and readable but cannot be checksum-verified, so CanESM5-1's ECS rests on the server copy of its control.</li>
     <li>Scenario runs are joined to their historical parent by metadata, not variant label: some UKESM1-3-LL esm-scen7 f1

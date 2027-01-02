@@ -202,7 +202,8 @@ def reduce_file(path, var):
         dims = v.dimensions
         assert v.ndim == 3 and dims[0] == "time" and dims[-2:] == ("lat", "lon"), dims
         lon = np.asarray(ds.variables["lon"][:], dtype=float)
-        assert np.allclose(np.diff(lon), np.diff(lon)[0]), "non-uniform lon spacing"
+        # 0.1 % of the spacing: float32-rounded longitudes (AWI-ESM3-4-2-veg-HR) differ by ~0.01 %
+        assert np.allclose(np.diff(lon), np.diff(lon).mean(), rtol=1e-3, atol=0), "non-uniform lon spacing"
         out = np.empty(len(tv))
         step = 120
         for i in range(0, len(tv), step):

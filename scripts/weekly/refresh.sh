@@ -4,8 +4,10 @@
 #   scan ESGF -> nothing new: stop (no commit)
 #             -> new files: acquire, rerun steps 4-8, mechanical checks (check.py),
 #                Claude updates README/METHODS and gives a verdict,
-#                clean  -> commit and push to main (GitHub Pages updates)
-#                review -> commit to branch weekly-refresh and open/update a pull request
+#                publish -> commit and push to main (GitHub Pages updates); points worth a look
+#                           (new models, re-versioned data, moved counts) are listed in the commit message
+#                hold    -> commit to branch weekly-refresh and open/update a pull request. Only for a failed
+#                           step, a check.py blocker, no verdict from Claude, or results Claude finds wrong
 #
 # Layout: $CMIP7_AUTO_DIR (default ~/cmip7-weekly)/repo = clone with its own .venv,
 #         $CMIP7_AUTO_DIR/logs/<date>/ = run.log, scan.json, check.json, verdict.json, summary.md
@@ -93,28 +95,30 @@ main() {
   "$PY" -I scripts/weekly/check.py "$LOG" || STEPFAIL="${STEPFAIL:-check.py failed}"
   if [ $DRY -eq 1 ]; then echo "dry run: stopping before the Claude step"; return 0; fi
 
-  local VERDICT=review
+  local VERDICT=hold NFLAG=0
   if [ -z "$STEPFAIL" ]; then
     git diff -- outputs/ > "$LOG/outputs.diff"; git diff --stat > "$LOG/diffstat.txt"
     sed -e "s|{LOG}|$LOG|g" -e "s|{DATE}|$DATE|g" scripts/weekly/claude_prompt.md > "$LOG/prompt.md"
     claude -p "$(cat "$LOG/prompt.md")" --model opus --permission-mode dontAsk \
       --allowedTools "Read,Glob,Grep,Edit(./README.md),Edit(./METHODS.md),Edit(/$LOG/verdict.json),Edit(/$LOG/summary.md),Bash(git diff *),Bash(git show *),Bash(git log *),Bash(git status)" \
       > "$LOG/claude.txt" 2>&1 || echo "claude exited non-zero"
-    VERDICT=$("$PY" -I -c "import json,sys; print(json.load(open(sys.argv[1]))['verdict'])" "$LOG/verdict.json" 2>/dev/null || echo review)
-    "$PY" -I -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))['clean'] else 1)" "$LOG/check.json" || VERDICT=review
+    VERDICT=$("$PY" -I -c "import json,sys; print(json.load(open(sys.argv[1]))['verdict'])" "$LOG/verdict.json" 2>/dev/null || echo hold)
+    [ "$VERDICT" = publish ] || VERDICT=hold
+    "$PY" -I -c "import json,sys; sys.exit(1 if json.load(open(sys.argv[1]))['blockers'] else 0)" "$LOG/check.json" || VERDICT=hold
+    NFLAG=$("$PY" -I -c "import json,sys; print(len(json.load(open(sys.argv[1])).get('reasons', [])))" "$LOG/verdict.json" 2>/dev/null || echo 0)
   fi
-  [ -n "$OPEN_PR" ] && VERDICT=review   # never publish on top of an unreviewed refresh
+  [ -n "$OPEN_PR" ] && VERDICT=hold   # never publish on top of a held refresh
   [ -s "$LOG/summary.md" ] || { echo "Weekly refresh $DATE."; [ -n "$STEPFAIL" ] && echo "$STEPFAIL"; } > "$LOG/summary.md"
   echo "verdict: $VERDICT"
 
   git add -A
-  { echo "Weekly refresh: ESGF snapshot $DATE ($VERDICT)"; echo; cat "$LOG/summary.md"
+  { echo "Weekly refresh: ESGF snapshot $DATE$([ "$VERDICT" = hold ] && echo " (held)")"; echo; cat "$LOG/summary.md"
     [ -n "$STEPFAIL" ] && { echo; echo "Pipeline failure: $STEPFAIL"; }
     echo; echo "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; } > "$LOG/commit_msg.txt"
   git commit -q -F "$LOG/commit_msg.txt" || fail "git commit"
 
-  if [ "$VERDICT" = clean ] && git push -q origin HEAD:main; then
-    notify "Published: ESGF snapshot $DATE pushed to main"
+  if [ "$VERDICT" = publish ] && git push -q origin HEAD:main; then
+    notify "Published: ESGF snapshot $DATE pushed to main, $NFLAG item(s) flagged (see $LOG/summary.md)"
     return 0
   fi
   if [ -n "$OPEN_PR" ]; then git push -q origin "HEAD:refs/heads/$BR"
@@ -124,8 +128,8 @@ main() {
   if [ -n "$OPEN_PR" ]; then
     gh pr comment "$OPEN_PR" --body-file "$LOG/pr_body.md" >/dev/null
   else
-    gh pr create --base main --head "$BR" --title "Weekly CMIP7 refresh needs review ($DATE)" --body-file "$LOG/pr_body.md" >/dev/null
+    gh pr create --base main --head "$BR" --title "Weekly CMIP7 refresh held ($DATE)" --body-file "$LOG/pr_body.md" >/dev/null
   fi
-  notify "Needs review: pull request on $BR ($DATE)"
+  notify "Held, not published: pull request on $BR ($DATE)"
 }
 main "$@"; exit $?

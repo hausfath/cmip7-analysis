@@ -33,7 +33,8 @@ def head_csv(rel):
 def main(logdir):
     logdir = pathlib.Path(logdir)
     scan = json.loads((logdir / "scan.json").read_text())
-    reasons, notes, diffs = [], [], {}
+    # blockers stop publication; reasons are published but flagged for a person; notes need no action
+    blockers, reasons, notes, diffs = [], [], [], {}
 
     # 1. ESGF-side changes that are not simple additions
     if scan["new_models"]:
@@ -109,6 +110,9 @@ def main(logdir):
             notes.append(f"{f} is new in this run.")
             continue
         new_models = sorted(set(a.model) - set(b.model))
+        gone = sorted((set(b.model) - set(a.model)) & set(m.source_id))
+        if gone:   # still on ESGF, so its loss is a pipeline fault
+            blockers.append(f"{f}: model(s) dropped although still on ESGF: {', '.join(gone)}.")
         if new_models and f != "projection_metrics.csv":
             reasons.append(f"{f}: model(s) appear for the first time: {', '.join(new_models)}.")
         mm = a.merge(b, on=k, suffixes=("", "_old")).copy()
@@ -127,6 +131,11 @@ def main(logdir):
         diffs[f] = {"rows_added": [" ".join(map(str, t)) for t in added.loc[added._merge == "left_only", k].itertuples(index=False)],
                     "rows_changed": mm.loc[mm.delta.abs() > 1e-9, k + [col, "delta"]].round(4).to_dict("records")}
 
+    lp = pd.read_csv(OUT / "lineage_pairs.csv")
+    nopred = lp[lp.predecessor == "none assigned"].model.tolist()
+    if nopred:
+        reasons.append(f"ECS model(s) with no CMIP6 predecessor in figures_sensitivity.LINEAGE: {', '.join(nopred)}.")
+
     # 6. Holdings (member counts of tas datasets per model x experiment) for the docs tables
     def holdings(man):
         t = man[man.variable_id == "tas"].drop_duplicates("dskey")
@@ -138,9 +147,11 @@ def main(logdir):
     diffs["totals"] = {"files": len(m), "datasets": int(m.dskey.nunique()),
                        "GB": round(m["size"].sum() / 1e9, 1), "models": int(m.source_id.nunique())}
 
-    res = {"clean": not reasons, "reasons": reasons, "notes": notes, "diffs": diffs}
+    res = {"clean": not (reasons or blockers), "blockers": blockers, "reasons": reasons, "notes": notes, "diffs": diffs}
     (logdir / "check.json").write_text(json.dumps(res, indent=1, default=str))
-    print("CLEAN" if res["clean"] else "NEEDS REVIEW")
+    print("CLEAN" if res["clean"] else "BLOCKED" if blockers else "FLAGGED")
+    for x in blockers:
+        print(" BLOCKER:", x)
     for x in reasons:
         print(" -", x)
     for x in notes:
